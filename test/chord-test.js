@@ -59,6 +59,13 @@ it("chord() has the expected defaults", () => {
   ]);
 });
 
+it("chord() preserves the angles of a tiny one-way flow", () => {
+  const [c] = chord().padAngle(Math.PI / 2)([[0, Number.MIN_VALUE], [0, 0]]);
+  assert.strictEqual(c.source.endAngle, Math.PI);
+  assert.strictEqual(c.target.startAngle, 1.5 * Math.PI);
+  assert.strictEqual(c.target.endAngle, 1.5 * Math.PI);
+});
+
 it("chord.padAngle(angle) sets the pad angle", () => {
   const c = chord().sortSubgroups(function(a, b) { return b - a; });
   assert.strictEqual(c.padAngle(0.05), c);

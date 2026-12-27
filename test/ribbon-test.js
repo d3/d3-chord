@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import {it} from "vitest";
-import {ribbon} from "d3-chord";
+import {ribbon, ribbonArrow} from "d3-chord";
 
 it("ribbon() has the expected defaults", () => {
   const r = ribbon();
@@ -51,4 +51,34 @@ it("ribbon.target(target) sets the target accessor", () => {
   const r = ribbon();
   assert.strictEqual(r.target(foo), r);
   assert.strictEqual(r.target(), foo);
+});
+
+it("ribbon() draws both endpoints of an aligned ribbon with different radii", () => {
+  const path = ribbon().sourceRadius(100).targetRadius(50)({
+    source: {startAngle: 0, endAngle: 1},
+    target: {startAngle: 0, endAngle: 1}
+  });
+  assert.deepStrictEqual(path.match(/A\d+,\d+/g), ["A100,100", "A50,50"]);
+});
+
+it("ribbonArrow() draws the arrowhead when only the endpoint radii differ", () => {
+  const points = [];
+  const context = {
+    moveTo() {},
+    arc() {},
+    quadraticCurveTo() {},
+    lineTo(x, y) { points.push([x, y]); },
+    closePath() {}
+  };
+  ribbonArrow().context(context)({
+    source: {startAngle: 0, endAngle: 1, radius: 100},
+    target: {startAngle: 0, endAngle: 1, radius: 50}
+  });
+  assert.strictEqual(points.length, 2);
+  assert(Math.abs(Math.hypot(...points[0]) - 50) < 1e-9);
+});
+
+it("ribbon() draws only one arc when both endpoints coincide", () => {
+  const endpoint = {startAngle: 0, endAngle: 1, radius: 100};
+  assert.deepStrictEqual(ribbon()({source: endpoint, target: endpoint}).match(/A\d+,\d+/g), ["A100,100"]);
 });

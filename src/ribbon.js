@@ -65,7 +65,7 @@ function ribbon(headRadius) {
 
     context.moveTo(sr * cos(sa0), sr * sin(sa0));
     context.arc(0, 0, sr, sa0, sa1);
-    if (sa0 !== ta0 || sa1 !== ta1) {
+    if (sr !== tr || sa0 !== ta0 || sa1 !== ta1) {
       if (headRadius) {
         var hr = +headRadius.apply(this, arguments), tr2 = tr - hr, ta2 = (ta0 + ta1) / 2;
         context.quadraticCurveTo(0, 0, tr2 * cos(ta0), tr2 * sin(ta0));

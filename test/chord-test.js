@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import {it} from "vitest";
-import {chord} from "d3-chord";
+import {chord, chordDirected, chordTranspose} from "d3-chord";
 import {assertInDelta} from "./asserts.js";
 
 // From http://mkweb.bcgsc.ca/circos/guide/tables/
@@ -103,4 +103,38 @@ it("chord.padAngle(angle) sets the pad angle", () => {
       target: {index: 3, startAngle: 5.6339915, endAngle: 6.0541571, value:  6907}
     }
   ]);
+});
+
+it("small flows have the same angles as proportional unit flows", () => {
+  for (const layout of [chord(), chordDirected(), chordTranspose()]) {
+    layout.padAngle(0.1);
+    const unit = layout([[0, 1], [2, 0]]);
+    const tiny = layout([[0, 1e-310], [2e-310, 0]]);
+    for (const [i, group] of tiny.groups.entries()) {
+      assertInDelta(group.startAngle, unit.groups[i].startAngle, 1e-12);
+      assertInDelta(group.endAngle, unit.groups[i].endAngle, 1e-12);
+      assert.strictEqual(group.value, unit.groups[i].value * 1e-310);
+    }
+  }
+});
+
+it("tiny one-way flows and self-loops preserve both ribbon endpoints", () => {
+  const m = Number.MIN_VALUE;
+  for (const layout of [chord(), chordDirected(), chordTranspose()]) {
+    layout.sortGroups((a, b) => b - a).sortSubgroups((a, b) => a - b);
+    for (const padding of [0, 0.25, Math.PI]) {
+      layout.padAngle(padding);
+      const unit = layout([[1, 2, 0], [0, 0, 0], [0, 0, 0]]);
+      const tiny = layout([[m, 2 * m, 0], [0, 0, 0], [0, 0, 0]]);
+      assert.strictEqual(tiny.length, unit.length);
+      for (const [i, ribbon] of tiny.entries()) {
+        for (const side of ["source", "target"]) {
+          assert.strictEqual(ribbon[side].index, unit[i][side].index);
+          assert.strictEqual(ribbon[side].value, unit[i][side].value * m);
+          assertInDelta(ribbon[side].startAngle, unit[i][side].startAngle, 1e-12);
+          assertInDelta(ribbon[side].endAngle, unit[i][side].endAngle, 1e-12);
+        }
+      }
+    }
+  }
 });

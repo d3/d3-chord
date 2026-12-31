@@ -49,7 +49,10 @@ function chord(directed, transpose) {
       for (let j = 0; j < n; ++j) x += matrix[i * n + j] + directed * matrix[j * n + i];
       k += groupSums[i] = x;
     }
-    k = max(0, tau - padAngle * n) / k;
+    const total = k, span = max(0, tau - padAngle * n);
+    k = span / total;
+    // A tiny total can overflow the scale factor even when every angle is finite.
+    const angle = k === Infinity ? value => value / total * span : value => value * k;
     dx = k ? padAngle : tau / n;
 
     // Compute the angles for each group and constituent chord.
@@ -64,10 +67,10 @@ function chord(directed, transpose) {
           for (const j of subgroupIndex) {
             if (j < 0) {
               const chord = chords[~j * n + i] || (chords[~j * n + i] = {source: null, target: null});
-              chord.target = {index: i, startAngle: x, endAngle: x += matrix[~j * n + i] * k, value: matrix[~j * n + i]};
+              chord.target = {index: i, startAngle: x, endAngle: x += angle(matrix[~j * n + i]), value: matrix[~j * n + i]};
             } else {
               const chord = chords[i * n + j] || (chords[i * n + j] = {source: null, target: null});
-              chord.source = {index: i, startAngle: x, endAngle: x += matrix[i * n + j] * k, value: matrix[i * n + j]};
+              chord.source = {index: i, startAngle: x, endAngle: x += angle(matrix[i * n + j]), value: matrix[i * n + j]};
             }
           }
           groups[i] = {index: i, startAngle: x0, endAngle: x, value: groupSums[i]};
@@ -78,10 +81,10 @@ function chord(directed, transpose) {
             let chord;
             if (i < j) {
               chord = chords[i * n + j] || (chords[i * n + j] = {source: null, target: null});
-              chord.source = {index: i, startAngle: x, endAngle: x += matrix[i * n + j] * k, value: matrix[i * n + j]};
+              chord.source = {index: i, startAngle: x, endAngle: x += angle(matrix[i * n + j]), value: matrix[i * n + j]};
             } else {
               chord = chords[j * n + i] || (chords[j * n + i] = {source: null, target: null});
-              chord.target = {index: i, startAngle: x, endAngle: x += matrix[i * n + j] * k, value: matrix[i * n + j]};
+              chord.target = {index: i, startAngle: x, endAngle: x += angle(matrix[i * n + j]), value: matrix[i * n + j]};
               if (i === j) chord.source = chord.target;
             }
             if (chord.source && chord.target && chord.source.value < chord.target.value) {
